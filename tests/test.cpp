@@ -4,7 +4,7 @@
 
 TEST(VIP,seq)
 {
-    const size_t size = 2000000000;
+    const size_t size = 20000000;
     std::vector<float> a(size);
     std::vector<float> b(size);
     std::vector<float> c(size);
@@ -15,7 +15,7 @@ TEST(VIP,seq)
     }
     auto start = std::chrono::high_resolution_clock::now();
 
-    long double result = VIP_seq(a,b);
+    long double result = VIP_seq(a.data(),b.data(),a.size());
 
     auto end = std::chrono::high_resolution_clock::now();
 
@@ -23,12 +23,11 @@ TEST(VIP,seq)
 
     std::cout << "seq time:" << duration.count() << std::endl;
 
-    VIP_parallel(a,b);
 }
 
 TEST(VIP,par)
 {
-    const size_t size = 2000000000;
+    const size_t size = 20000000;
     std::vector<float> a(size);
     std::vector<float> b(size);
     std::vector<float> c(size);
