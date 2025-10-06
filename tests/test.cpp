@@ -4,7 +4,7 @@
 
 TEST(VIP,seq)
 {
-    const size_t size = 20000000;
+    const size_t size = 200000000;
     std::vector<float> a(size);
     std::vector<float> b(size);
     std::vector<float> c(size);
@@ -27,7 +27,7 @@ TEST(VIP,seq)
 
 TEST(VIP,par)
 {
-    const size_t size = 20000000;
+    const size_t size = 200000000;
     std::vector<float> a(size);
     std::vector<float> b(size);
     std::vector<float> c(size);
