@@ -23,11 +23,12 @@ __kernel void vector_mul(__global const float* a,__global const float* b,__globa
 {
     int id = get_global_id(0);
     int offset = id * chunk;
+    float result = 0.0;
     for(int i = offset;i < offset+chunk;++i)
     {
-        c[i] = a[i] * b[i];
+        result += a[i] * b[i];
     }
-    
+    c[id] = result;
 }
 )";
 
@@ -83,9 +84,13 @@ long double VIP_parallel(const std::vector<float>& a, const std::vector<float>& 
     int chunksize = a_half_GPU.size() / 2048;
     std::vector<cl::Platform> platforms;
     cl::Platform::get(&platforms);
+    if (platforms.empty())
+        throw std::runtime_error("platforms not found");
 
     std::vector<cl::Device> devices;
     platforms[0].getDevices(CL_DEVICE_TYPE_GPU,&devices);
+    if (devices.empty())
+        throw std::runtime_error("GPU device not found");
 
     cl::Context context(devices);
 
@@ -100,7 +105,7 @@ long double VIP_parallel(const std::vector<float>& a, const std::vector<float>& 
 
     cl::Buffer bufferA(context,CL_MEM_READ_ONLY,sizeof(float) * a_half_GPU.size());
     cl::Buffer bufferB(context,CL_MEM_READ_ONLY,sizeof(float) * a_half_GPU.size());
-    cl::Buffer bufferC(context,CL_MEM_WRITE_ONLY,sizeof(float) * a_half_GPU.size());
+    cl::Buffer bufferC(context,CL_MEM_WRITE_ONLY,sizeof(float) * 2048);
 
     queue.enqueueWriteBuffer(bufferA,CL_TRUE,0,sizeof(float) * a_half_GPU.size(),a_half_GPU.data());
     queue.enqueueWriteBuffer(bufferB,CL_TRUE,0,sizeof(float) * a_half_GPU.size(),b_half_GPU.data());
@@ -112,11 +117,11 @@ long double VIP_parallel(const std::vector<float>& a, const std::vector<float>& 
 
     queue.enqueueNDRangeKernel(kernel,cl::NullRange,cl::NDRange(2048),cl::NullRange);
 
-    std::vector<float> c_half_GPU(a_half_GPU.size());
-    queue.enqueueReadBuffer(bufferC, CL_TRUE, 0, sizeof(float) * a_half_GPU.size(), c_half_GPU.data());
+    std::vector<float> c_half_GPU(2048);
+    queue.enqueueReadBuffer(bufferC, CL_TRUE, 0, sizeof(float) * 2048, c_half_GPU.data());
 
     long double gpu_sum = 0.0;
-    for (size_t i = 0;i < a_half_GPU.size();++i)
+    for (size_t i = 0;i < c_half_GPU.size();++i)
     {
         gpu_sum += c_half_GPU[i];
     }
